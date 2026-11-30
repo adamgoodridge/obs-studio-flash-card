@@ -16,6 +16,10 @@
 #include <QVBoxLayout>
 #include <QFont>
 #include <QFontMetrics>
+#include <QFileDialog>
+#include <QListWidget>
+#include <QTextStream>
+#include <QFile>
 
 #include <QStringList>
 #include <QRegularExpression>
@@ -96,6 +100,32 @@ QString buildCenteredCardText(const QString &text, int boxWidth,
 	return centered;
 }
 
+QStringList parseCsvRow(const QString &line)
+{
+	QStringList fields;
+	QString field;
+	bool quoted = false;
+
+	for (int i = 0; i < line.size(); ++i) {
+		const QChar ch = line[i];
+		if (ch == '"') {
+			if (quoted && i + 1 < line.size() && line[i + 1] == '"') {
+				field += '"';
+				++i;
+			} else {
+				quoted = !quoted;
+			}
+		} else if (ch == ',' && !quoted) {
+			fields.append(field.trimmed());
+			field.clear();
+		} else {
+			field += ch;
+		}
+	}
+	fields.append(field.trimmed());
+	return fields;
+}
+
 obs_source_t *findOrCreateSource(const char *id, const char *name)
 {
 	obs_source_t *source = obs_get_source_by_name(name);
@@ -156,6 +186,10 @@ FlashCardDock::FlashCardDock(QWidget *parent)
 	nextButton = new QPushButton("Next", container);
 	speakButton = new QPushButton("Speak", container);
 	stopButton = new QPushButton("Stop", container);
+	importCsvButton = new QPushButton("Import CSV", container);
+	cardList = new QListWidget(container);
+	cardList->setMaximumHeight(180);
+	cardList->setSelectionMode(QAbstractItemView::SingleSelection);
 
 	cardWidth = new QSpinBox(container);
 	cardWidth->setRange(200, 3840);
@@ -199,6 +233,8 @@ FlashCardDock::FlashCardDock(QWidget *parent)
 	settings->addRow("Voice", voice);
 
 	layout->addWidget(paragraphEditor);
+	layout->addWidget(importCsvButton);
+	layout->addWidget(cardList);
 	layout->addLayout(navigation);
 	layout->addWidget(paragraphStatus);
 	layout->addWidget(new QLabel("Flash card text", container));
@@ -224,6 +260,12 @@ FlashCardDock::FlashCardDock(QWidget *parent)
 		this, &FlashCardDock::speakParagraph);
 	connect(stopButton, &QPushButton::clicked,
 		this, &FlashCardDock::stopSpeaking);
+	connect(importCsvButton, &QPushButton::clicked,
+		this, &FlashCardDock::importCsv);
+	connect(cardList, &QListWidget::itemClicked,
+		this, &FlashCardDock::selectImportedCard);
+	connect(cardList, &QListWidget::itemDoubleClicked,
+		this, &FlashCardDock::doubleClickImportedCard);
 	connect(cardWidth, qOverload<int>(&QSpinBox::valueChanged),
 		this, &FlashCardDock::updatePreview);
 	connect(cardHeight, qOverload<int>(&QSpinBox::valueChanged),
@@ -240,6 +282,9 @@ FlashCardDock::FlashCardDock(QWidget *parent)
 
 void FlashCardDock::rebuildParagraphs()
 {
+	if (csvMode)
+		return;
+
 	QString text = paragraphEditor->toPlainText();
 	QString normalized = text.replace("\r\n", "\n").replace('\r', '\n');
 
@@ -266,7 +311,8 @@ void FlashCardDock::previousParagraph()
 
 void FlashCardDock::nextParagraph()
 {
-	if (currentParagraph + 1 < paragraphs.size()) {
+	const int count = csvMode ? cardTexts.size() : paragraphs.size();
+	if (currentParagraph + 1 < count) {
 		currentParagraph++;
 		showCurrentParagraph();
 	}
@@ -274,6 +320,21 @@ void FlashCardDock::nextParagraph()
 
 void FlashCardDock::showCurrentParagraph()
 {
+	if (csvMode) {
+		if (cardTexts.isEmpty()) {
+			paragraphStatus->setText("Card 0 of 0");
+			cardEditor->clear();
+		} else {
+			paragraphStatus->setText(
+				QString("Card %1 of %2")
+					.arg(currentParagraph + 1)
+					.arg(cardTexts.size()));
+			cardEditor->setPlainText(cardTexts[currentParagraph]);
+		}
+		updateCard();
+		return;
+	}
+
 	if (paragraphs.isEmpty()) {
 		paragraphStatus->setText("Paragraph 0 of 0");
 		if (syncCardText->isChecked())
@@ -306,6 +367,90 @@ void FlashCardDock::updateCardSync(bool enabled)
 	if (enabled && !paragraphs.isEmpty())
 		cardEditor->setPlainText(paragraphs[currentParagraph]);
 	updateCard();
+}
+
+void FlashCardDock::importCsv()
+{
+	const QString fileName = QFileDialog::getOpenFileName(
+		this, "Import Flash Cards", {}, "CSV files (*.csv);;All files (*)");
+	if (fileName.isEmpty())
+		return;
+
+	QFile file(fileName);
+	if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+		return;
+
+	cardTexts.clear();
+	spokenTexts.clear();
+	cardList->clear();
+	csvMode = true;
+	currentParagraph = 0;
+
+	QTextStream stream(&file);
+	stream.setEncoding(QStringConverter::Utf8);
+	QStringList lines;
+	while (!stream.atEnd())
+		lines.append(stream.readLine());
+
+	if (lines.isEmpty())
+		return;
+
+	lines[0].remove(QChar(0xfeff));
+	const QStringList header = parseCsvRow(lines[0]);
+	int cardColumn = -1;
+	int textColumn = -1;
+	for (int i = 0; i < header.size(); ++i) {
+		const QString name = header[i].trimmed().toLower();
+		if (name == "flash-card-text")
+			cardColumn = i;
+		else if (name == "text")
+			textColumn = i;
+	}
+	if (cardColumn < 0)
+		cardColumn = 0;
+	if (textColumn < 0)
+		textColumn = header.size() > 1 ? 1 : 0;
+
+	for (int row = 1; row < lines.size(); ++row) {
+		if (lines[row].trimmed().isEmpty())
+			continue;
+		const QStringList fields = parseCsvRow(lines[row]);
+		const QString card =
+			cardColumn < fields.size() ? fields[cardColumn].trimmed()
+						   : QString();
+		const QString spoken =
+			textColumn < fields.size() ? fields[textColumn].trimmed()
+						   : QString();
+		if (card.isEmpty() && spoken.isEmpty())
+			continue;
+
+		cardTexts.append(card);
+		spokenTexts.append(spoken);
+		cardList->addItem(card.isEmpty() ? spoken : card);
+	}
+
+	if (!cardTexts.isEmpty())
+		cardList->setCurrentRow(0);
+	showCurrentParagraph();
+}
+
+void FlashCardDock::selectImportedCard(QListWidgetItem *item)
+{
+	if (!csvMode)
+		return;
+	const int row = cardList->row(item);
+	if (row < 0 || row >= cardTexts.size())
+		return;
+	currentParagraph = row;
+	showCurrentParagraph();
+	TextToSpeech::stop();
+	TextToSpeech::speak(spokenTexts[row], rate->value(),
+			    voice->text().trimmed());
+}
+
+void FlashCardDock::doubleClickImportedCard(QListWidgetItem *item)
+{
+	selectImportedCard(item);
 }
 
 void FlashCardDock::updateCard()
@@ -388,6 +533,15 @@ void FlashCardDock::updateCard()
 
 void FlashCardDock::speakParagraph()
 {
+	if (csvMode) {
+		if (spokenTexts.isEmpty())
+			return;
+		TextToSpeech::stop();
+		TextToSpeech::speak(spokenTexts[currentParagraph], rate->value(),
+				    voice->text().trimmed());
+		return;
+	}
+
 	if (paragraphs.isEmpty())
 		return;
 

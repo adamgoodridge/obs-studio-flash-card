@@ -9,6 +9,8 @@ the selected paragraph aloud.
 - Previous/Next paragraph controls
 - Edit flash-card text independently from the paragraph used for speech
 - Optionally keep card text synchronized with the selected paragraph
+- Import CSV flash cards with `Flash-Card-Text,Text` columns
+- Click an imported card to display and speak its row text
 - Adjustable card size, text size, text color, and background color
 - Spoken paragraphs using macOS `say`, Linux `espeak-ng`/`espeak`, or Windows
   PowerShell speech synthesis
