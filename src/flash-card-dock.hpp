@@ -1,16 +1,17 @@
 #pragma once
 
 #include <QDockWidget>
+#include <QStringList>
+#include <QTimer>
 
 class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
-class QTextEdit;
 class QLineEdit;
-class QCheckBox;
 class QListWidget;
 class QListWidgetItem;
+class FlashCardSettings;
 
 class FlashCardDock : public QDockWidget {
 	Q_OBJECT
@@ -22,40 +23,46 @@ private slots:
 	void previousParagraph();
 	void nextParagraph();
 	void updatePreview();
+	void applyCardView();
 	void speakParagraph();
 	void stopSpeaking();
-	void updateCardFromEditor();
-	void updateCardSync(bool enabled);
 	void importCsv();
 	void selectImportedCard(QListWidgetItem *item);
 	void doubleClickImportedCard(QListWidgetItem *item);
+	void openSettings();
+	void reloadCsv();
+	void toggleAutoplay();
+	void autoplayNext();
 
 private:
+	void createWidgets();
+	void createLayout();
+	void connectSignals();
+	void connectContentSignals();
+	void connectCardSignals();
 	void rebuildParagraphs();
 	void showCurrentParagraph();
 	void updateCard();
+	void speakText(const QString &text);
 
-	QTextEdit *paragraphEditor;
-	QTextEdit *cardEditor;
-	QLabel *paragraphStatus;
 	QPushButton *previousButton;
 	QPushButton *nextButton;
 	QPushButton *speakButton;
 	QPushButton *stopButton;
 	QPushButton *importCsvButton;
+	QPushButton *reloadCsvButton;
+	QPushButton *settingsButton;
+	QPushButton *autoplayButton;
 	QListWidget *cardList;
-	QSpinBox *cardWidth;
-	QSpinBox *cardHeight;
-	QSpinBox *fontSize;
-	QSpinBox *rate;
-	QLineEdit *voice;
-	QComboBox *textColor;
-	QComboBox *backgroundColor;
-	QCheckBox *syncCardText;
+	FlashCardSettings *settingsDialog;
 
 	QStringList paragraphs;
 	int currentParagraph = 0;
 	QStringList cardTexts;
 	QStringList spokenTexts;
 	bool csvMode = false;
+	QString csvFilePath;
+	QTimer *autoplayTimer;
+	bool autoplayRunning = false;
+	bool autoplayGapReady = false;
 };

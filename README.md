@@ -5,12 +5,13 @@ the selected paragraph aloud.
 
 ## Features
 
-- Paste a passage and separate paragraphs with blank lines
+- Import paragraphs or cards from CSV
 - Previous/Next paragraph controls
 - Edit flash-card text independently from the paragraph used for speech
 - Optionally keep card text synchronized with the selected paragraph
 - Import CSV flash cards with `Flash-Card-Text,Text` columns
 - Click an imported card to display and speak its row text
+- Open **Settings** for card size, colors, font, voice, and speech rate
 - Adjustable card size, text size, text color, and background color
 - Spoken paragraphs using macOS `say`, Linux `espeak-ng`/`espeak`, or Windows
   PowerShell speech synthesis

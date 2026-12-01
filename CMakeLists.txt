@@ -34,7 +34,22 @@ add_library(obs-flash-card MODULE
 	src/plugin-main.cpp
 	src/flash-card-dock.cpp
 	src/flash-card-dock.hpp
-	src/text-to-speech.cpp
+	src/flash-card-ui.cpp
+	src/flash-card-signals.cpp
+	src/flash-card-settings.cpp
+	src/flash-card-settings.hpp
+	src/flash-card-content.cpp
+	src/flash-card-csv.cpp
+	src/card-source.cpp
+	src/card-source.hpp
+	src/card-image.cpp
+	src/card-image.hpp
+	src/card-text.cpp
+	src/card-text.hpp
+	src/csv-cards.cpp
+	src/csv-cards.hpp
+	src/text-to-speech-posix.cpp
+	src/text-to-speech-windows.cpp
 	src/text-to-speech.hpp
 )
 
