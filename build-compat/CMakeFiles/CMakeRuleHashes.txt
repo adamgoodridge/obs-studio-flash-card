@@ -1,0 +1,3 @@
+# Hashes of file build rules.
+97e9c0709ce25edb8662025991743fc4 CMakeFiles/obs-flash-card_autogen
+2aa0578b0788152db065e50896211bf3 obs-flash-card_autogen/timestamp

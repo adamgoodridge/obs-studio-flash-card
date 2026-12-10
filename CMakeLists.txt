@@ -31,29 +31,55 @@ file(WRITE "${OBS_GENERATED_INCLUDE_DIR}/obsconfig.h"
 )
 
 add_library(obs-flash-card MODULE
-	src/plugin-main.cpp
-	src/flash-card-dock.cpp
-	src/flash-card-dock.hpp
-	src/flash-card-ui.cpp
-	src/flash-card-signals.cpp
-	src/flash-card-settings.cpp
-	src/flash-card-settings.hpp
-	src/flash-card-content.cpp
-	src/flash-card-csv.cpp
-	src/card-source.cpp
-	src/card-source.hpp
-	src/card-image.cpp
-	src/card-image.hpp
-	src/card-text.cpp
-	src/card-text.hpp
-	src/csv-cards.cpp
-	src/csv-cards.hpp
-	src/text-to-speech-posix.cpp
-	src/text-to-speech-windows.cpp
-	src/text-to-speech.hpp
+	src/app/plugin-main.cpp
+	src/ui/flash-card-dock.cpp
+	src/ui/flash-card-dock.hpp
+	src/ui/flash-card-ui.cpp
+	src/ui/flash-card-signals.cpp
+	src/ui/flash-card-settings.cpp
+	src/ui/flash-card-settings.hpp
+	src/ui/flash-card-settings-controls.cpp
+	src/ui/flash-card-settings-layout.cpp
+	src/ui/flash-card-settings-json.cpp
+	src/ui/flash-card-settings-json-validator.cpp
+	src/ui/flash-card-settings-json-validator.hpp
+	src/ui/push-button-builder.hpp
+	src/ui/card-icon-window.cpp
+	src/ui/card-icon-window.hpp
+	src/ui/flash-card-content.cpp
+	src/ui/flash-card-csv.cpp
+	src/obs/card-source.cpp
+	src/obs/card-source.hpp
+	src/obs/card-image.cpp
+	src/obs/card-image.hpp
+	src/obs/card-text.cpp
+	src/obs/card-text.hpp
+	src/domain/csv-cards.cpp
+	src/domain/csv-cards.hpp
+	src/domain/collection-registry.cpp
+	src/domain/collection-registry.hpp
+	src/domain/preset-colours.cpp
+	src/domain/preset-colours.hpp
+	src/constants/app-constants.hpp
+	src/constants/card-constants.hpp
+	src/constants/timing-constants.hpp
+	src/constants/app-name-constants.hpp
+	src/constants/data-format-constants.hpp
+	src/constants/colour-constants.hpp
+	src/constants/button-text-constants.hpp
+	src/platform/text-to-speech-posix.cpp
+	src/platform/text-to-speech-windows.cpp
+	src/platform/text-to-speech.hpp
 )
 
-target_include_directories(obs-flash-card PRIVATE src)
+target_include_directories(obs-flash-card PRIVATE
+	src/app
+	src/ui
+	src/domain
+	src/constants
+	src/obs
+	src/platform
+)
 target_include_directories(obs-flash-card PRIVATE "${OBS_GENERATED_INCLUDE_DIR}")
 target_compile_definitions(obs-flash-card PRIVATE
 	"$<$<AND:$<BOOL:${Qt6_FOUND}>,$<NOT:$<CONFIG:Release>>>:QT_DEBUG>"

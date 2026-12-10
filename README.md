@@ -5,14 +5,17 @@ the selected paragraph aloud.
 
 ## Features
 
-- Import paragraphs or cards from CSV
-- Previous/Next paragraph controls
-- Edit flash-card text independently from the paragraph used for speech
-- Optionally keep card text synchronized with the selected paragraph
-- Import CSV flash cards with `Flash-Card-Text,Text` columns
-- Click an imported card to display and speak its row text
-- Open **Settings** for card size, colors, font, voice, and speech rate
-- Adjustable card size, text size, text color, and background color
+- Separate **Common** and **Topics** collection tabs
+- Import CSV cards with `Flash-Card-Text,Text` columns
+- Persist the collection registry and restore the active collection/card
+- Reload all topics and preserve cached cards if a CSV is missing
+- Topic dropdown with add/remove controls
+- Click or double-click a card to display and speak it
+- Topic-only autoplay with a configurable 0–5 second gap
+- Open **Settings** for card size, hex/preset colours, font, voice, view, radius, and gap
+- Import/export validated, versioned settings JSON
+- List or icon card views
+- Single rounded image layer in OBS
 - Spoken paragraphs using macOS `say`, Linux `espeak-ng`/`espeak`, or Windows
   PowerShell speech synthesis
 - Automatically creates and updates `Flash Card Text` and

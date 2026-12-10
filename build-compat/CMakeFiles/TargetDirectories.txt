@@ -1,0 +1,5 @@
+/Users/adamgoodridge/Documents/GitHub/obs-studio-flash-card/build-compat/CMakeFiles/obs-flash-card.dir
+/Users/adamgoodridge/Documents/GitHub/obs-studio-flash-card/build-compat/CMakeFiles/edit_cache.dir
+/Users/adamgoodridge/Documents/GitHub/obs-studio-flash-card/build-compat/CMakeFiles/rebuild_cache.dir
+/Users/adamgoodridge/Documents/GitHub/obs-studio-flash-card/build-compat/CMakeFiles/obs-flash-card_autogen_timestamp_deps.dir
+/Users/adamgoodridge/Documents/GitHub/obs-studio-flash-card/build-compat/CMakeFiles/obs-flash-card_autogen.dir
