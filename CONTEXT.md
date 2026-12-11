@@ -26,6 +26,15 @@ The text rendered visibly on a flash card.
 **Spoken Text**:
 The text spoken aloud when a card is played.
 
+**Card Speech backlog**:
+The audible playback of a Card's Spoken Text. Card Speech can be muted; while
+muted, no Card starts speaking, whether played manually or through Autoplay.
+
+**Selected Card**:
+The Card currently chosen from a Card Collection. If its collection is rebuilt,
+the same Card remains selected when possible; otherwise the nearest remaining
+Card is selected. Its row highlight and the list's scroll position are retained.
+
 **Collection Registry**:
 The persisted registration of the Common CSV path and named topic collections
 with their CSV file paths.
