@@ -40,6 +40,8 @@ used here and by the sibling Stream Deck Word Prediction project.
 VS Code formats TypeScript, JavaScript, and JSON on save with the recommended
 Prettier extension. The repository configuration uses tabs for source code and
 two spaces for JSON; generated plugin bundles are excluded.
+The plugin bundle and its source map are generated and not tracked by Git;
+run `npm run build` after installing dependencies to create them.
 
 ```sh
 npm ci
