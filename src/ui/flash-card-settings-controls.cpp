@@ -4,10 +4,12 @@
 #include "push-button-builder.hpp"
 
 #include <QComboBox>
+#include <QCheckBox>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
+#include <QSettings>
 #include <QSpinBox>
 
 void FlashCardSettings::createControls()
@@ -43,6 +45,11 @@ void FlashCardSettings::createControls()
 	gapSpin->setSingleStep(AppConstants::AutoplayGapStep);
 	gapSpin->setValue(AppConstants::DefaultAutoplayGap);
 	gapSpin->setSuffix(" ms");
+	speakOnSelectCheck = new QCheckBox("Speak selected card", this);
+	QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+			   "obs-studio", AppConstants::PluginName);
+	speakOnSelectCheck->setChecked(
+		settings.value("controller/speakOnSelect", true).toBool());
 	textHexEdit = new QLineEdit(AppConstants::DefaultTextHex, this);
 	backgroundHexEdit =
 		new QLineEdit(AppConstants::DefaultBackgroundHex, this);
@@ -96,6 +103,12 @@ void FlashCardSettings::connectControlSignals()
 		this, &FlashCardSettings::settingsChanged);
 	connect(gapSpin, qOverload<int>(&QSpinBox::valueChanged),
 		this, &FlashCardSettings::settingsChanged);
+	connect(speakOnSelectCheck, &QCheckBox::toggled,
+		this, [this](bool enabled) {
+			persistSpeakOnSelect();
+			emit speakOnSelectChanged(enabled);
+			emit settingsChanged();
+		});
 	connect(textHexEdit, &QLineEdit::textChanged,
 		this, [this]() {
 			textHexEdit->setStyleSheet(isValidTextHex() ? QString() :

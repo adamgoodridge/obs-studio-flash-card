@@ -42,6 +42,21 @@ QIcon createCardIcon(const QString &card, const QString &spoken)
 			 spoken);
 	return QIcon(pixmap);
 }
+
+CsvCards currentCards(const QStringList &ids, const QStringList &texts,
+		      const QStringList &spoken)
+{
+	return {ids, texts, spoken};
+}
+
+bool loadCards(const QString &fileName, CsvCards *cards, QWidget *parent)
+{
+	QString error;
+	if (readCsvCards(fileName, cards, &error))
+		return true;
+	QMessageBox::warning(parent, "Import Flash Cards", error);
+	return false;
+}
 }
 
 void FlashCardDock::importCsv()
@@ -55,12 +70,22 @@ void FlashCardDock::importCommonCsv()
 		this, "Import Flash Cards", {}, "CSV files (*.csv);;All files (*)");
 	if (fileName.isEmpty())
 		return;
+	CsvCards cards;
+	if (!loadCards(fileName, &cards, this))
+		return;
+	CsvCards previous = currentCards(
+		collectionRegistry.commonCardIds,
+		collectionRegistry.commonCardTexts,
+		collectionRegistry.commonSpokenTexts);
 	collectionRegistry.commonPath = fileName;
-	CsvCards cards = readCsvCards(fileName);
+	collectionRegistry.commonCardIds = cards.cardIds;
 	collectionRegistry.commonCardTexts = cards.cardTexts;
 	collectionRegistry.commonSpokenTexts = cards.spokenTexts;
 	collectionRegistry.activeKind = "common";
-	collectionRegistry.activeIndex = 0;
+	collectionRegistry.commonSelectedIndex = restoredCardIndex(
+		previous, collectionRegistry.commonSelectedIndex, cards);
+	collectionRegistry.activeIndex =
+		collectionRegistry.commonSelectedIndex;
 	QString error;
 	saveCollectionRegistry(collectionRegistry, &error);
 	activateCommonCollection();
@@ -72,15 +97,27 @@ void FlashCardDock::reloadCsv()
 		return;
 	QFile file(collectionRegistry.commonPath);
 	if (file.exists()) {
-		CsvCards cards = readCsvCards(collectionRegistry.commonPath);
+		CsvCards previous = currentCards(
+			collectionRegistry.commonCardIds,
+			collectionRegistry.commonCardTexts,
+			collectionRegistry.commonSpokenTexts);
+		CsvCards cards;
+		if (!loadCards(collectionRegistry.commonPath, &cards, this))
+			return;
+		collectionRegistry.commonSelectedIndex = restoredCardIndex(
+			previous, collectionRegistry.commonSelectedIndex, cards);
+		collectionRegistry.activeIndex =
+			collectionRegistry.commonSelectedIndex;
+		collectionRegistry.commonCardIds = cards.cardIds;
 		collectionRegistry.commonCardTexts = cards.cardTexts;
 		collectionRegistry.commonSpokenTexts = cards.spokenTexts;
 	}
+	cardIds = collectionRegistry.commonCardIds;
 	cardTexts = collectionRegistry.commonCardTexts;
 	spokenTexts = collectionRegistry.commonSpokenTexts;
 	cardList->clear();
 	csvMode = true;
-	currentParagraph = 0;
+	currentParagraph = collectionRegistry.commonSelectedIndex;
 	for (int i = 0; i < cardTexts.size(); ++i) {
 		QString card = cardTexts[i].isEmpty() ? "(No card text)" : cardTexts[i];
 		QString spoken = spokenTexts[i].isEmpty()
@@ -88,10 +125,14 @@ void FlashCardDock::reloadCsv()
 					  : spokenTexts[i];
 		cardList->addItem(card + "  —  " + spoken);
 	}
-	if (!cardTexts.isEmpty())
-		cardList->setCurrentRow(0);
+	cardList->setCurrentRow(currentParagraph);
 	applyCardView();
 	updateCard();
+	QString error;
+	saveCollectionRegistry(collectionRegistry, &error);
+	controllerPage = currentParagraph /
+		ControllerProtocol::CardsPerPage;
+	publishControllerState();
 }
 
 void FlashCardDock::activateCommonCollection()
@@ -100,12 +141,15 @@ void FlashCardDock::activateCommonCollection()
 	activeTopicCollection = false;
 	collectionRegistry.activeKind = "common";
 	collectionTabs->setCurrentIndex(0);
+	cardIds = collectionRegistry.commonCardIds;
 	cardTexts = collectionRegistry.commonCardTexts;
 	spokenTexts = collectionRegistry.commonSpokenTexts;
 	currentParagraph =
-		qBound(0, collectionRegistry.activeIndex, qMax(0, cardTexts.size() - 1));
+		qBound(0, collectionRegistry.commonSelectedIndex,
+		       qMax(0, cardTexts.size() - 1));
 	if (cardTexts.isEmpty())
 		currentParagraph = 0;
+	setActiveCollectionSelectedIndex(&collectionRegistry, currentParagraph);
 	cardList->clear();
 	for (int i = 0; i < cardTexts.size(); ++i) {
 		QString card = cardTexts[i].isEmpty() ? "(No card text)" : cardTexts[i];
@@ -119,6 +163,11 @@ void FlashCardDock::activateCommonCollection()
 	csvMode = true;
 	autoplayButton->setEnabled(false);
 	updateCard();
+	QString error;
+	saveCollectionRegistry(collectionRegistry, &error);
+	controllerPage = currentParagraph /
+		ControllerProtocol::CardsPerPage;
+	publishControllerState();
 }
 
 void FlashCardDock::activateTopicCollection(int index)
@@ -131,10 +180,12 @@ void FlashCardDock::activateTopicCollection(int index)
 	TopicCollection &topic = collectionRegistry.topics[index];
 	collectionRegistry.activeKind = "topic";
 	collectionRegistry.activeTopic = topic.name;
+	cardIds = topic.cardIds;
 	cardTexts = topic.cardTexts;
 	spokenTexts = topic.spokenTexts;
 	currentParagraph =
-		qBound(0, collectionRegistry.activeIndex, qMax(0, cardTexts.size() - 1));
+		qBound(0, topic.selectedIndex, qMax(0, cardTexts.size() - 1));
+	setActiveCollectionSelectedIndex(&collectionRegistry, currentParagraph);
 	cardList->clear();
 	for (int i = 0; i < cardTexts.size(); ++i) {
 		QString card = cardTexts[i].isEmpty() ? "(No card text)" : cardTexts[i];
@@ -148,6 +199,11 @@ void FlashCardDock::activateTopicCollection(int index)
 	csvMode = true;
 	autoplayButton->setEnabled(!cardTexts.isEmpty());
 	updateCard();
+	QString error;
+	saveCollectionRegistry(collectionRegistry, &error);
+	controllerPage = currentParagraph /
+		ControllerProtocol::CardsPerPage;
+	publishControllerState();
 }
 
 void FlashCardDock::topicChanged(int index)
@@ -169,10 +225,13 @@ void FlashCardDock::addTopicCsv()
 	int suffix = 2;
 	while (topicCombo->findText(uniqueName) >= 0)
 		uniqueName = name + " (" + QString::number(suffix++) + ")";
-	CsvCards cards = readCsvCards(fileName);
+	CsvCards cards;
+	if (!loadCards(fileName, &cards, this))
+		return;
 	TopicCollection topic;
 	topic.name = uniqueName;
 	topic.path = fileName;
+	topic.cardIds = cards.cardIds;
 	topic.cardTexts = cards.cardTexts;
 	topic.spokenTexts = cards.spokenTexts;
 	collectionRegistry.topics.append(topic);
@@ -201,20 +260,29 @@ void FlashCardDock::removeTopicCsv()
 
 void FlashCardDock::reloadAllCsv()
 {
+	CollectionRegistry replacement = collectionRegistry;
 	QFile commonFile(collectionRegistry.commonPath);
 	if (commonFile.exists()) {
-		CsvCards cards = readCsvCards(collectionRegistry.commonPath);
-		collectionRegistry.commonCardTexts = cards.cardTexts;
-		collectionRegistry.commonSpokenTexts = cards.spokenTexts;
+		CsvCards cards;
+		if (!loadCards(collectionRegistry.commonPath, &cards, this))
+			return;
+		replacement.commonCardIds = cards.cardIds;
+		replacement.commonCardTexts = cards.cardTexts;
+		replacement.commonSpokenTexts = cards.spokenTexts;
 	}
-	for (TopicCollection &topic : collectionRegistry.topics) {
+	for (TopicCollection &topic : replacement.topics) {
 		QFile file(topic.path);
 		if (!file.exists())
 			continue;
-		CsvCards cards = readCsvCards(topic.path);
+		CsvCards cards;
+		if (!loadCards(topic.path, &cards, this))
+			return;
+		topic.cardIds = cards.cardIds;
 		topic.cardTexts = cards.cardTexts;
 		topic.spokenTexts = cards.spokenTexts;
 	}
+	restoreCollectionSelections(&replacement, collectionRegistry);
+	collectionRegistry = replacement;
 	QString error;
 	saveCollectionRegistry(collectionRegistry, &error);
 	if (collectionRegistry.activeKind == "topic") {
@@ -229,6 +297,9 @@ void FlashCardDock::reloadAllCsv()
 void FlashCardDock::applyCardView()
 {
 	if (settingsDialog->iconViewEnabled()) {
+		cardList->setWordWrap(false);
+		cardList->setTextElideMode(Qt::ElideRight);
+		cardList->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 		iconWindow->setCards(cardTexts, spokenTexts);
 		iconWindow->setSelectedIndex(currentParagraph);
 		openIconButton->setEnabled(true);
@@ -249,6 +320,12 @@ void FlashCardDock::applyCardView()
 		cardList->show();
 		openIconButton->setEnabled(false);
 		cardList->setViewMode(QListView::ListMode);
+		cardList->setWordWrap(true);
+		cardList->setTextElideMode(Qt::ElideNone);
+		cardList->setResizeMode(QListView::Adjust);
+		cardList->setUniformItemSizes(false);
+		cardList->setHorizontalScrollBarPolicy(
+			Qt::ScrollBarAlwaysOff);
 		cardList->setIconSize(QSize(0, 0));
 		cardList->setGridSize(QSize());
 		iconWindow->hide();
@@ -266,24 +343,12 @@ void FlashCardDock::applyCardView()
 		item->setToolTip("Card: " + card + "\nSpeak: " + spoken);
 		item->setIcon(QIcon());
 	}
+	cardList->doItemsLayout();
 }
 
 void FlashCardDock::selectImportedCard(QListWidgetItem *item)
 {
-	if (!csvMode)
-		return;
-	int row = cardList->row(item);
-	if (row < 0 || row >= cardTexts.size())
-		return;
-	currentParagraph = row;
-	iconWindow->setSelectedIndex(row);
-	collectionRegistry.activeIndex = row;
-	QString error;
-	saveCollectionRegistry(collectionRegistry, &error);
-	updateCard();
-	TextToSpeech::stop();
-	TextToSpeech::speak(spokenTexts[row], settingsDialog->speechRate(),
-			    settingsDialog->voice());
+	selectCard(cardList->row(item));
 }
 
 void FlashCardDock::doubleClickImportedCard(QListWidgetItem *item)

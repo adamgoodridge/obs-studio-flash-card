@@ -1,0 +1,12 @@
+{
+  "cmake.configureSettings": {
+    "OBS_SOURCE_DIR": "/tmp/obs-studio-33.0.3",
+    "CMAKE_PREFIX_PATH": "/tmp/obs-deps-qt6;/opt/homebrew/opt/simde"
+  },
+  "prettier.requireConfig": true,
+  "[typescript][javascript][json][jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+    "editor.autoIndent": "full"
+  }
+}

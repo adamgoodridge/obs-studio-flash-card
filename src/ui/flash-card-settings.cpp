@@ -2,8 +2,11 @@
 #include "app-constants.hpp"
 
 #include <QComboBox>
+#include <QCheckBox>
 #include <QLineEdit>
+#include <QDebug>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QSpinBox>
 
 FlashCardSettings::FlashCardSettings(QWidget *parent)
@@ -33,6 +36,24 @@ int FlashCardSettings::borderRadius() const { return radiusSpin->value(); }
 int FlashCardSettings::autoplayGapMilliseconds() const
 {
 	return gapSpin->value();
+}
+bool FlashCardSettings::speakOnSelectEnabled() const
+{
+	return speakOnSelectCheck->isChecked();
+}
+void FlashCardSettings::setSpeakOnSelectEnabled(bool enabled)
+{
+	speakOnSelectCheck->setChecked(enabled);
+}
+void FlashCardSettings::persistSpeakOnSelect()
+{
+	QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+			   "obs-studio", AppConstants::PluginName);
+	settings.setValue("controller/speakOnSelect",
+			  speakOnSelectCheck->isChecked());
+	settings.sync();
+	if (settings.status() != QSettings::NoError)
+		qWarning() << "Unable to persist Speak on Select setting";
 }
 bool FlashCardSettings::isValidTextHex() const
 {

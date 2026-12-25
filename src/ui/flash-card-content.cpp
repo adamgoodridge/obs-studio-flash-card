@@ -60,6 +60,20 @@ void FlashCardDock::speakParagraph()
 void FlashCardDock::speakText(const QString &text)
 {
 	TextToSpeech::stop();
-	TextToSpeech::speak(text, settingsDialog->speechRate(),
-			    settingsDialog->voice());
+	cardSpeechPlaying = TextToSpeech::speak(
+		text, settingsDialog->speechRate(), settingsDialog->voice());
+	if (cardSpeechPlaying)
+		speechTimer->start();
+	else
+		speechTimer->stop();
+	publishControllerState();
+}
+
+void FlashCardDock::speechStateTick()
+{
+	if (!cardSpeechPlaying || TextToSpeech::isSpeaking())
+		return;
+	cardSpeechPlaying = false;
+	speechTimer->stop();
+	publishControllerState();
 }

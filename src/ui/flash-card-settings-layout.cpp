@@ -1,6 +1,7 @@
 #include "flash-card-settings.hpp"
 
 #include <QDialogButtonBox>
+#include <QCheckBox>
 #include <QFormLayout>
 #include <QComboBox>
 #include <QLineEdit>
@@ -18,6 +19,7 @@ void FlashCardSettings::createLayout()
 	form->addRow("Background", backgroundCombo);
 	form->addRow("Speech rate", rateSpin);
 	form->addRow("Voice", voiceEdit);
+	form->addRow("Speak on Select", speakOnSelectCheck);
 	form->addRow("Card view", cardViewCombo);
 	form->addRow("Border radius", radiusSpin);
 	form->addRow("Autoplay gap", gapSpin);

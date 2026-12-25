@@ -1,5 +1,6 @@
 #include "collection-registry.hpp"
 #include "app-constants.hpp"
+#include "csv-cards.hpp"
 
 #include <QDir>
 #include <QFile>
@@ -45,6 +46,40 @@ QStringList stringArray(const QJsonObject &object, const QString &key)
 	}
 	return values;
 }
+
+QStringList alignedStringArray(const QJsonObject &object, const QString &key,
+			       int size)
+{
+	QStringList values = stringArray(object, key);
+	while (values.size() < size)
+		values.append(QString());
+	while (values.size() > size)
+		values.removeLast();
+	return values;
+}
+
+int integerValue(const QJsonObject &object, const QString &key, int fallback)
+{
+	return object.contains(key) && object[key].isDouble()
+		       ? object[key].toInt()
+		       : fallback;
+}
+
+const TopicCollection *findTopic(const CollectionRegistry &registry,
+				 const QString &name)
+{
+	for (const TopicCollection &topic : registry.topics) {
+		if (topic.name == name)
+			return &topic;
+	}
+	return nullptr;
+}
+
+CsvCards cards(const QStringList &ids, const QStringList &texts,
+	       const QStringList &spoken)
+{
+	return {ids, texts, spoken};
+}
 }
 
 CollectionRegistry loadCollectionRegistry(bool *ok, QString *error)
@@ -70,8 +105,9 @@ CollectionRegistry loadCollectionRegistry(bool *ok, QString *error)
 		return registry;
 	}
 	QJsonObject root = document.object();
-	if (root["schemaVersion"].toInt(-1) !=
-		    AppConstants::CollectionSchemaVersion ||
+	int schemaVersion = root["schemaVersion"].toInt(-1);
+	if ((schemaVersion < 1 ||
+	     schemaVersion > AppConstants::CollectionSchemaVersion) ||
 	    root["schemaVersion"].type() != QJsonValue::Double) {
 		*ok = false;
 		*error = "Unsupported collection registry schema";
@@ -80,10 +116,13 @@ CollectionRegistry loadCollectionRegistry(bool *ok, QString *error)
 	strictString(root, "commonPath", &registry.commonPath);
 	registry.commonCardTexts = stringArray(root, "commonCardTexts");
 	registry.commonSpokenTexts = stringArray(root, "commonSpokenTexts");
+	registry.commonCardIds = alignedStringArray(
+		root, "commonCardIds", registry.commonCardTexts.size());
+	registry.commonSelectedIndex =
+		integerValue(root, "commonSelectedIndex", 0);
 	strictString(root, "activeKind", &registry.activeKind);
 	strictString(root, "activeTopic", &registry.activeTopic);
-	if (root.contains("activeIndex") && root["activeIndex"].isDouble())
-		registry.activeIndex = root["activeIndex"].toInt();
+	registry.activeIndex = integerValue(root, "activeIndex", 0);
 	for (const QJsonValue &value : root["topics"].toArray()) {
 		QJsonObject topic = value.toObject();
 		TopicCollection item;
@@ -91,8 +130,23 @@ CollectionRegistry loadCollectionRegistry(bool *ok, QString *error)
 		strictString(topic, "path", &item.path);
 		item.cardTexts = stringArray(topic, "cardTexts");
 		item.spokenTexts = stringArray(topic, "spokenTexts");
+		item.cardIds = alignedStringArray(
+			topic, "cardIds", item.cardTexts.size());
+		item.selectedIndex = integerValue(topic, "selectedIndex", 0);
 		if (!item.name.isEmpty())
 			registry.topics.append(item);
+	}
+	if (schemaVersion < 3) {
+		if (registry.activeKind == "common") {
+			registry.commonSelectedIndex = registry.activeIndex;
+		} else {
+			for (TopicCollection &topic : registry.topics) {
+				if (topic.name == registry.activeTopic) {
+					topic.selectedIndex = registry.activeIndex;
+					break;
+				}
+			}
+		}
 	}
 	return registry;
 }
@@ -102,20 +156,25 @@ bool saveCollectionRegistry(const CollectionRegistry &registry, QString *error)
 	QJsonObject root;
 	root["schemaVersion"] = AppConstants::CollectionSchemaVersion;
 	root["commonPath"] = registry.commonPath;
+	root["commonCardIds"] = QJsonArray::fromStringList(
+		registry.commonCardIds);
 	root["commonCardTexts"] = QJsonArray::fromStringList(
 		registry.commonCardTexts);
 	root["commonSpokenTexts"] = QJsonArray::fromStringList(
 		registry.commonSpokenTexts);
+	root["commonSelectedIndex"] = registry.commonSelectedIndex;
 	root["activeKind"] = registry.activeKind;
 	root["activeTopic"] = registry.activeTopic;
-	root["activeIndex"] = registry.activeIndex;
+	root["activeIndex"] = activeCollectionSelectedIndex(registry);
 	QJsonArray topics;
 	for (const TopicCollection &topic : registry.topics) {
 		QJsonObject item;
 		item["name"] = topic.name;
 		item["path"] = topic.path;
+		item["cardIds"] = QJsonArray::fromStringList(topic.cardIds);
 		item["cardTexts"] = QJsonArray::fromStringList(topic.cardTexts);
 		item["spokenTexts"] = QJsonArray::fromStringList(topic.spokenTexts);
+		item["selectedIndex"] = topic.selectedIndex;
 		topics.append(item);
 	}
 	root["topics"] = topics;
@@ -126,4 +185,52 @@ bool saveCollectionRegistry(const CollectionRegistry &registry, QString *error)
 	}
 	file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
 	return true;
+}
+
+int activeCollectionSelectedIndex(const CollectionRegistry &registry)
+{
+	if (registry.activeKind != "topic")
+		return registry.commonSelectedIndex;
+	const TopicCollection *topic = findTopic(registry, registry.activeTopic);
+	return topic ? topic->selectedIndex : registry.activeIndex;
+}
+
+void setActiveCollectionSelectedIndex(CollectionRegistry *registry, int index)
+{
+	if (registry->activeKind != "topic") {
+		registry->commonSelectedIndex = index;
+	} else {
+		for (TopicCollection &topic : registry->topics) {
+			if (topic.name == registry->activeTopic) {
+				topic.selectedIndex = index;
+				break;
+			}
+		}
+	}
+	registry->activeIndex = index;
+}
+
+void restoreCollectionSelections(CollectionRegistry *replacement,
+				 const CollectionRegistry &previous)
+{
+	replacement->commonSelectedIndex = restoredCardIndex(
+		cards(previous.commonCardIds, previous.commonCardTexts,
+		      previous.commonSpokenTexts),
+		previous.commonSelectedIndex,
+		cards(replacement->commonCardIds, replacement->commonCardTexts,
+		      replacement->commonSpokenTexts));
+	for (TopicCollection &topic : replacement->topics) {
+		const TopicCollection *oldTopic = findTopic(previous, topic.name);
+		if (!oldTopic) {
+			topic.selectedIndex = 0;
+			continue;
+		}
+		topic.selectedIndex = restoredCardIndex(
+			cards(oldTopic->cardIds, oldTopic->cardTexts,
+			      oldTopic->spokenTexts),
+			oldTopic->selectedIndex,
+			cards(topic.cardIds, topic.cardTexts, topic.spokenTexts));
+	}
+	replacement->activeIndex =
+		activeCollectionSelectedIndex(*replacement);
 }

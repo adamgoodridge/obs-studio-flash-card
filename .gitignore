@@ -2,3 +2,4 @@
 /CMakeUserPresets.json
 flash-cards.csv
 /build-compat/
+**/.DS_Store

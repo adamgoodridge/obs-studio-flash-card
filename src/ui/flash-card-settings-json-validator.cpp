@@ -28,37 +28,47 @@ bool validateHex(const QJsonObject &object, const QString &key)
 bool validateSettingsJson(const QJsonObject &root)
 {
 	static const QStringList allowed = {
-		"schemaVersion", "cardWidth", "cardHeight", "fontSize",
-		"textHex", "backgroundHex", "borderRadius", "cardView",
-		"speechRate", "voice", "autoplayGap"
+		AppConstants::SchemaVersionKey,
+		AppConstants::CardWidthKey,
+		AppConstants::CardHeightKey,
+		AppConstants::FontSizeKey,
+		AppConstants::TextHexKey,
+		AppConstants::BackgroundHexKey,
+		AppConstants::BorderRadiusKey,
+		AppConstants::CardViewKey,
+		AppConstants::SpeechRateKey,
+		AppConstants::VoiceKey,
+		AppConstants::AutoplayGapKey,
+		AppConstants::SpeakOnSelectKey,
 	};
 	for (auto it = root.begin(); it != root.end(); ++it) {
 		if (!allowed.contains(it.key()))
 			return false;
 	}
-	return root["schemaVersion"].toInt(-1) ==
+	return root[AppConstants::SchemaVersionKey].toInt(-1) ==
 		       AppConstants::SettingsSchemaVersion &&
-	       validateNumber(root, "cardWidth",
+	       validateNumber(root, AppConstants::CardWidthKey,
 			      AppConstants::MinimumCardWidth,
 			      AppConstants::MaximumCardWidth) &&
-	       validateNumber(root, "cardHeight",
+	       validateNumber(root, AppConstants::CardHeightKey,
 			      AppConstants::MinimumCardHeight,
 			      AppConstants::MaximumCardHeight) &&
-	       validateNumber(root, "fontSize",
+	       validateNumber(root, AppConstants::FontSizeKey,
 			      AppConstants::MinimumFontSize,
 			      AppConstants::MaximumFontSize) &&
-	       validateNumber(root, "borderRadius", 0,
+	       validateNumber(root, AppConstants::BorderRadiusKey, 0,
 			      AppConstants::MaximumBorderRadius) &&
-	       validateNumber(root, "speechRate",
+	       validateNumber(root, AppConstants::SpeechRateKey,
 			      AppConstants::MinimumSpeechRate,
 			      AppConstants::MaximumSpeechRate) &&
-	       validateNumber(root, "autoplayGap",
+	       validateNumber(root, AppConstants::AutoplayGapKey,
 			      AppConstants::MinimumAutoplayGap,
 			      AppConstants::MaximumAutoplayGap) &&
-	       validateHex(root, "textHex") &&
-	       validateHex(root, "backgroundHex") &&
-	       root["cardView"].isString() &&
-	       (root["cardView"].toString() == "List" ||
-		root["cardView"].toString() == "Icons") &&
-	       root["voice"].isString();
+	       root[AppConstants::SpeakOnSelectKey].isBool() &&
+	       validateHex(root, AppConstants::TextHexKey) &&
+	       validateHex(root, AppConstants::BackgroundHexKey) &&
+	       root[AppConstants::CardViewKey].isString() &&
+	       (root[AppConstants::CardViewKey].toString() == "List" ||
+		root[AppConstants::CardViewKey].toString() == "Icons") &&
+	       root[AppConstants::VoiceKey].isString();
 }

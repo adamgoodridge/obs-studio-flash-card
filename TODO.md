@@ -1,5 +1,4 @@
-1. [x] Add selectable hex colours
-2. [x] Import/export versioned settings JSON
-3. [x] Add Common and Topic collections
-4. [x] Refactor code structure
-5. [x] Organize code by app, domain, UI, OBS, and platform
+- [#2](https://github.com/adamgoodridge/obs-studio-flash-card/issues/2) Card Text should take up the full width of list items
+- [#1](https://github.com/adamgoodridge/obs-studio-flash-card/issues/1) Preserve the Selected Card when the card list changes
+- [#4](https://github.com/adamgoodridge/obs-studio-flash-card/issues/4) Toggle Card Speech mute with `M` in the dock
+- [#3](https://github.com/adamgoodridge/obs-studio-flash-card/iss

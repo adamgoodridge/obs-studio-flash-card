@@ -23,6 +23,11 @@ collection registry and selected from a dropdown.
 **Card Text**:
 The text rendered visibly on a flash card.
 
+**Card ID**:
+An optional stable identifier supplied with a Card in a CSV. When present, it
+preserves a Card's identity when its Card Text or Spoken Text changes. Nonblank
+Card IDs are unique within a Card Collection.
+
 **Spoken Text**:
 The text spoken aloud when a card is played.
 
@@ -31,9 +36,40 @@ The audible playback of a Card's Spoken Text. Card Speech can be muted; while
 muted, no Card starts speaking, whether played manually or through Autoplay.
 
 **Selected Card**:
-The Card currently chosen from a Card Collection. If its collection is rebuilt,
-the same Card remains selected when possible; otherwise the nearest remaining
-Card is selected. Its row highlight and the list's scroll position are retained.
+The Card currently chosen from a Card Collection. Card ID is preferred when it
+is available; legacy Cards match by Card Text and Spoken Text, using the
+previous position to break duplicate ties. If that Card is removed, the nearest
+remaining Card is selected.
+
+**Presentation State**:
+The OBS source's global size, position, font, and appearance. Presentation State
+belongs to the card display and is retained when a Card Collection is rebuilt;
+it is not stored separately for each Card.
+
+**Selection Highlight**:
+The Stream Deck indication that a Card key represents the Selected Card. It is
+controller state and is restored independently from Presentation State after a
+Card Collection is rebuilt.
+
+**Controller Collection**:
+The Card Collection currently active in the OBS dock. A Stream Deck mirrors this
+collection and cannot independently select a different collection.
+
+**Controller Page**:
+A 27-Card window into the Controller Collection shown on the Stream Deck. The
+page automatically moves to keep the Selected Card visible when selection
+changes outside the Deck.
+
+**Collection Selection**:
+The last valid Selected Card remembered for a Card Collection. Returning to a
+collection restores its own selection rather than reusing another collection's
+row index.
+
+**Speak on Select**:
+A persistent controller setting that determines whether selecting a Card starts
+its Spoken Text. When disabled, selection changes the highlight and Presentation
+State without starting speech. A Card played from the controller stops current
+speech and starts its Spoken Text from the beginning.
 
 **Collection Registry**:
 The persisted registration of the Common CSV path and named topic collections
