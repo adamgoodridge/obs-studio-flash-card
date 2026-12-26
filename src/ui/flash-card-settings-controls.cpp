@@ -75,34 +75,23 @@ void FlashCardSettings::createControlLists()
 void FlashCardSettings::setControlValidators()
 {
 	QRegularExpression hexPattern(AppConstants::HexColourPattern);
-	textHexEdit->setValidator(
-		new QRegularExpressionValidator(hexPattern, textHexEdit));
-	backgroundHexEdit->setValidator(
-		new QRegularExpressionValidator(hexPattern, backgroundHexEdit));
+	for (QLineEdit *edit : {textHexEdit, backgroundHexEdit})
+		edit->setValidator(new QRegularExpressionValidator(hexPattern, edit));
 }
 
 void FlashCardSettings::connectControlSignals()
 {
-	connect(widthSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
-	connect(heightSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
-	connect(fontSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
-	connect(rateSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
+	for (QSpinBox *spin : {widthSpin, heightSpin, fontSpin, rateSpin,
+			       radiusSpin, gapSpin}) {
+		connect(spin, qOverload<int>(&QSpinBox::valueChanged),
+			this, &FlashCardSettings::settingsChanged);
+	}
 	connect(voiceEdit, &QLineEdit::textChanged,
 		this, &FlashCardSettings::settingsChanged);
-	connect(textColorCombo, &QComboBox::currentTextChanged,
-		this, &FlashCardSettings::settingsChanged);
-	connect(backgroundCombo, &QComboBox::currentTextChanged,
-		this, &FlashCardSettings::settingsChanged);
-	connect(cardViewCombo, &QComboBox::currentTextChanged,
-		this, &FlashCardSettings::settingsChanged);
-	connect(radiusSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
-	connect(gapSpin, qOverload<int>(&QSpinBox::valueChanged),
-		this, &FlashCardSettings::settingsChanged);
+	for (QComboBox *combo : {textColorCombo, backgroundCombo, cardViewCombo}) {
+		connect(combo, &QComboBox::currentTextChanged,
+			this, &FlashCardSettings::settingsChanged);
+	}
 	connect(speakOnSelectCheck, &QCheckBox::toggled,
 		this, [this](bool enabled) {
 			persistSpeakOnSelect();
