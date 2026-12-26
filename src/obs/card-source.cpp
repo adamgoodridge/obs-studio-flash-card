@@ -32,16 +32,25 @@ void setCardItem(obs_scene_t *scene, obs_source_t *source)
 	obs_sceneitem_t *item =
 		obs_scene_find_source(scene, AppConstants::CardSourceName);
 	bool created = !item;
-	if (created)
-		item = obs_scene_add(scene, source);
 	if (!item)
-		return;
-	if (!created)
+		item = obs_scene_add(scene, source);
+	if (!item || created)
 		return;
 	struct vec2 pos;
 	vec2_set(&pos, 0.0f, 0.0f);
 	obs_sceneitem_set_pos(item, &pos);
 	obs_sceneitem_set_order(item, OBS_ORDER_MOVE_TOP);
+}
+
+void updateAndReleaseCardSource(obs_scene_t *scene, obs_source_t *source,
+				const QString &imagePath)
+{
+	obs_data_t *settings = obs_source_get_settings(source);
+	obs_data_set_string(settings, "file", imagePath.toUtf8().constData());
+	obs_source_update(source, settings);
+	setCardItem(scene, source);
+	obs_source_release(source);
+	obs_data_release(settings);
 }
 }
 
@@ -63,14 +72,7 @@ void updateFlashCard(const QString &text, int width, int height,
 					    fontSize, foreground, background,
 					    borderRadius);
 	obs_source_t *source = findOrCreateCard();
-	if (source) {
-		obs_data_t *settings = obs_source_get_settings(source);
-		obs_data_set_string(settings, "file",
-				    imagePath.toUtf8().constData());
-		obs_source_update(source, settings);
-		setCardItem(scene, source);
-		obs_source_release(source);
-		obs_data_release(settings);
-	}
+	if (source)
+		updateAndReleaseCardSource(scene, source, imagePath);
 	obs_source_release(sceneSource);
 }
