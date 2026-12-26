@@ -3,6 +3,7 @@
 #include <QDialog>
 
 class QComboBox;
+class QCheckBox;
 class QLineEdit;
 class QSpinBox;
 class QPushButton;
@@ -22,6 +23,8 @@ public:
 	bool iconViewEnabled() const;
 	int borderRadius() const;
 	int autoplayGapMilliseconds() const;
+	bool speakOnSelectEnabled() const;
+	void setSpeakOnSelectEnabled(bool enabled);
 	bool isValidTextHex() const;
 	bool isValidBackgroundHex() const;
 	QString textHex() const;
@@ -33,6 +36,7 @@ public:
 
 signals:
 	void settingsChanged();
+	void speakOnSelectChanged(bool enabled);
 
 private:
 	void createControls();
@@ -40,6 +44,7 @@ private:
 	void createControlLists();
 	void setControlValidators();
 	void connectControlSignals();
+	void persistSpeakOnSelect();
 
 	QSpinBox *widthSpin;
 	QSpinBox *heightSpin;
@@ -51,6 +56,7 @@ private:
 	QComboBox *cardViewCombo;
 	QSpinBox *radiusSpin;
 	QSpinBox *gapSpin;
+	QCheckBox *speakOnSelectCheck;
 	QLineEdit *textHexEdit;
 	QLineEdit *backgroundHexEdit;
 	QPushButton *importButton;

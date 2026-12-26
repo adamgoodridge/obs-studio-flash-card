@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "net.adamgoodrige.obs-flash-card",
+  "Name": "OBS Flash Card",
+  "Author": "Adam Goodridge",
+  "Version": "0.1.0.0",
+  "Description": "Mirrors the active OBS Flash Card collection on Stream Deck XL.",
+  "Icon": "imgs/plugin",
+  "Category": "OBS Flash Card",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  },
+  "Actions": [
+    {
+      "UUID": "net.adamgoodrige.obs-flash-card.mirror",
+      "Name": "OBS Flash Card Mirror",
+      "Tooltip": "Place on all 32 keys of an XL profile to mirror OBS Flash Card.",
+      "Icon": "imgs/action",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/action",
+          "TitleAlignment": "middle",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}

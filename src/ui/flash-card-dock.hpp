@@ -1,9 +1,11 @@
 #pragma once
 
 #include <QDockWidget>
+#include <QJsonObject>
 #include <QStringList>
 #include <QTimer>
 #include "collection-registry.hpp"
+#include "controller-protocol.hpp"
 
 class QComboBox;
 class CardIconWindow;
@@ -14,14 +16,19 @@ class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
 class FlashCardSettings;
+class StreamDeckServer;
 class QTabWidget;
-class QComboBox;
 
 class FlashCardDock : public QDockWidget {
 	Q_OBJECT
 
 public:
 	explicit FlashCardDock(QWidget *parent = nullptr);
+	bool speakOnSelectEnabled() const;
+	void setSpeakOnSelectEnabled(bool enabled);
+
+signals:
+	void speakOnSelectChanged(bool enabled);
 
 private slots:
 	void previousParagraph();
@@ -44,18 +51,29 @@ private slots:
 	void activateTopicCollection(int index);
 	void toggleAutoplay();
 	void autoplayNext();
+	void speechStateTick();
 	void iconCardSelected(int index);
 	void openIconWindow();
 
 private:
 	void createWidgets();
 	void createLayout();
+	void configureCardList();
+	void createCommonLayout();
+	void createTopicLayout();
 	void connectSignals();
 	void connectContentSignals();
 	void connectCardSignals();
 	void rebuildParagraphs();
+	void populateCardList();
 	void updateCard();
 	void speakText(const QString &text);
+	void stopAutoplay();
+	void selectCard(int index);
+	void publishControllerState();
+	QJsonObject controllerStateSnapshot();
+	bool applyControllerCommand(const ControllerProtocol::Command &command,
+				    QString *error);
 
 	QPushButton *previousButton;
 	QPushButton *nextButton;
@@ -76,16 +94,22 @@ private:
 	QPushButton *topicReloadButton;
 	FlashCardSettings *settingsDialog;
 	CardIconWindow *iconWindow;
+	StreamDeckServer *controllerServer = nullptr;
 
 	QStringList paragraphs;
 	int currentParagraph = 0;
+	QStringList cardIds;
 	QStringList cardTexts;
 	QStringList spokenTexts;
 	bool csvMode = false;
 	QString csvFilePath;
 	QTimer *autoplayTimer;
+	QTimer *speechTimer;
 	bool autoplayRunning = false;
 	bool autoplayGapReady = false;
+	bool cardSpeechPlaying = false;
 	CollectionRegistry collectionRegistry;
 	bool activeTopicCollection = false;
+	int controllerPage = 0;
+	bool controllerCommandInProgress = false;
 };

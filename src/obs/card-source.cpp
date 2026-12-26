@@ -31,9 +31,12 @@ void setCardItem(obs_scene_t *scene, obs_source_t *source)
 {
 	obs_sceneitem_t *item =
 		obs_scene_find_source(scene, AppConstants::CardSourceName);
-	if (!item)
+	bool created = !item;
+	if (created)
 		item = obs_scene_add(scene, source);
 	if (!item)
+		return;
+	if (!created)
 		return;
 	struct vec2 pos;
 	vec2_set(&pos, 0.0f, 0.0f);

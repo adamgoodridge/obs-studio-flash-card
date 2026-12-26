@@ -6,6 +6,7 @@
 #include "app-name-constants.hpp"
 #include "data-format-constants.hpp"
 #include "colour-constants.hpp"
+#include "settings-constants.hpp"
 
 namespace AppConstants {
 using namespace CardConstants;
@@ -13,6 +14,7 @@ using namespace TimingConstants;
 using namespace AppNameConstants;
 using namespace DataFormatConstants;
 using namespace ColourConstants;
+using namespace SettingsConstants;
 
 inline constexpr int DefaultCardWidth = CardConstants::DefaultWidth;
 inline constexpr int MinimumCardWidth = CardConstants::MinimumWidth;

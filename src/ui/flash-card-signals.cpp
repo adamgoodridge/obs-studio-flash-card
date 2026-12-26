@@ -49,6 +49,8 @@ void FlashCardDock::connectContentSignals()
 		this, [this](bool) { toggleAutoplay(); });
 	connect(autoplayTimer, &QTimer::timeout,
 		this, &FlashCardDock::autoplayNext);
+	connect(speechTimer, &QTimer::timeout,
+		this, &FlashCardDock::speechStateTick);
 }
 
 void FlashCardDock::connectCardSignals()
@@ -59,6 +61,11 @@ void FlashCardDock::connectCardSignals()
 		this, &FlashCardDock::doubleClickImportedCard);
 	connect(settingsDialog, &FlashCardSettings::settingsChanged,
 		this, &FlashCardDock::updatePreview);
+	connect(settingsDialog, &FlashCardSettings::speakOnSelectChanged,
+		this, [this](bool enabled) {
+			emit speakOnSelectChanged(enabled);
+			publishControllerState();
+		});
 	connect(openIconButton, &QPushButton::clicked,
 		this, &FlashCardDock::openIconWindow);
 	connect(iconWindow, &CardIconWindow::cardSelected,

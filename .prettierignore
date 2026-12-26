@@ -1,0 +1,6 @@
+build/
+build-compat/
+**/node_modules/
+**/dist/
+stream-deck-companion/net.adamgoodrige.obs-flash-card.sdPlugin/bin/
+**/package-lock.json

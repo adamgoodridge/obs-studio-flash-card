@@ -4,7 +4,6 @@
 #include "button-text-constants.hpp"
 #include "card-icon-window.hpp"
 #include "push-button-builder.hpp"
-#include "app-constants.hpp"
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -44,6 +43,9 @@ void FlashCardDock::createWidgets()
 	autoplayTimer = new QTimer(container);
 	autoplayTimer->setInterval(AppConstants::AutoplayPollInterval);
 	autoplayTimer->setSingleShot(false);
+	speechTimer = new QTimer(container);
+	speechTimer->setInterval(AppConstants::AutoplayPollInterval);
+	speechTimer->setSingleShot(false);
 	cardList = new QListWidget(container);
 	settingsDialog = new FlashCardSettings(container);
 	iconWindow = new CardIconWindow(nullptr);
@@ -69,7 +71,7 @@ void FlashCardDock::createLayout()
 {
 	QWidget *container = widget();
 	QVBoxLayout *layout = new QVBoxLayout(container);
-	cardList->setSelectionMode(QAbstractItemView::SingleSelection);
+	configureCardList();
 	QHBoxLayout *navigation = new QHBoxLayout();
 	navigation->addWidget(previousButton);
 	navigation->addWidget(nextButton);
@@ -77,17 +79,8 @@ void FlashCardDock::createLayout()
 	speech->addWidget(speakButton);
 	speech->addWidget(stopButton);
 
-	QVBoxLayout *commonLayout = new QVBoxLayout(commonTab);
-	commonLayout->addWidget(commonImportButton);
-	commonLayout->addWidget(commonReloadButton);
-	commonLayout->addWidget(cardList, 1);
-	QVBoxLayout *topicLayout = new QVBoxLayout(topicTab);
-	topicLayout->addWidget(topicCombo);
-	topicLayout->addWidget(topicAddButton);
-	topicLayout->addWidget(topicRemoveButton);
-	topicLayout->addWidget(topicReloadButton);
-	topicLayout->addWidget(autoplayButton);
-	topicLayout->addStretch();
+	createCommonLayout();
+	createTopicLayout();
 	collectionTabs->addTab(commonTab, "Common");
 	collectionTabs->addTab(topicTab, "Topics");
 
@@ -96,6 +89,35 @@ void FlashCardDock::createLayout()
 	layout->addWidget(collectionTabs);
 	layout->addLayout(navigation);
 	layout->addLayout(speech);
+	layout->addStretch();
+}
+
+void FlashCardDock::configureCardList()
+{
+	cardList->setSelectionMode(QAbstractItemView::SingleSelection);
+	cardList->setWordWrap(true);
+	cardList->setTextElideMode(Qt::ElideNone);
+	cardList->setResizeMode(QListView::Adjust);
+	cardList->setUniformItemSizes(false);
+	cardList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+}
+
+void FlashCardDock::createCommonLayout()
+{
+	QVBoxLayout *layout = new QVBoxLayout(commonTab);
+	layout->addWidget(commonImportButton);
+	layout->addWidget(commonReloadButton);
+	layout->addWidget(cardList, 1);
+}
+
+void FlashCardDock::createTopicLayout()
+{
+	QVBoxLayout *layout = new QVBoxLayout(topicTab);
+	layout->addWidget(topicCombo);
+	layout->addWidget(topicAddButton);
+	layout->addWidget(topicRemoveButton);
+	layout->addWidget(topicReloadButton);
+	layout->addWidget(autoplayButton);
 	layout->addStretch();
 }
 

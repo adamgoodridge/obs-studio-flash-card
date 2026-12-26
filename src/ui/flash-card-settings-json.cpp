@@ -2,6 +2,7 @@
 #include "app-constants.hpp"
 #include "flash-card-settings-json-validator.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
 #include <QFileDialog>
@@ -33,16 +34,21 @@ void FlashCardSettings::importFromFile()
 		return;
 	}
 	QJsonObject root = document.object();
-	widthSpin->setValue(root["cardWidth"].toInt());
-	heightSpin->setValue(root["cardHeight"].toInt());
-	fontSpin->setValue(root["fontSize"].toInt());
-	radiusSpin->setValue(root["borderRadius"].toInt());
-	rateSpin->setValue(root["speechRate"].toInt());
-	gapSpin->setValue(root["autoplayGap"].toInt());
-	textHexEdit->setText(root["textHex"].toString().toUpper());
-	backgroundHexEdit->setText(root["backgroundHex"].toString().toUpper());
-	cardViewCombo->setCurrentText(root["cardView"].toString());
-	voiceEdit->setText(root["voice"].toString());
+	widthSpin->setValue(root[AppConstants::CardWidthKey].toInt());
+	heightSpin->setValue(root[AppConstants::CardHeightKey].toInt());
+	fontSpin->setValue(root[AppConstants::FontSizeKey].toInt());
+	radiusSpin->setValue(root[AppConstants::BorderRadiusKey].toInt());
+	rateSpin->setValue(root[AppConstants::SpeechRateKey].toInt());
+	gapSpin->setValue(root[AppConstants::AutoplayGapKey].toInt());
+	speakOnSelectCheck->setChecked(
+		root[AppConstants::SpeakOnSelectKey].toBool());
+	textHexEdit->setText(
+		root[AppConstants::TextHexKey].toString().toUpper());
+	backgroundHexEdit->setText(
+		root[AppConstants::BackgroundHexKey].toString().toUpper());
+	cardViewCombo->setCurrentText(
+		root[AppConstants::CardViewKey].toString());
+	voiceEdit->setText(root[AppConstants::VoiceKey].toString());
 	settingsChanged();
 }
 
@@ -54,21 +60,24 @@ void FlashCardSettings::exportToFile()
 	if (fileName.isEmpty())
 		return;
 	QJsonObject root;
-	root["schemaVersion"] = AppConstants::SettingsSchemaVersion;
-	root["cardWidth"] = cardWidth();
-	root["cardHeight"] = cardHeight();
-	root["fontSize"] = fontSize();
-	root["textHex"] = isValidTextHex()
+	root[AppConstants::SchemaVersionKey] =
+		AppConstants::SettingsSchemaVersion;
+	root[AppConstants::CardWidthKey] = cardWidth();
+	root[AppConstants::CardHeightKey] = cardHeight();
+	root[AppConstants::FontSizeKey] = fontSize();
+	root[AppConstants::TextHexKey] = isValidTextHex()
 				  ? textHex()
 				  : QString(AppConstants::DefaultTextHex);
-	root["backgroundHex"] = isValidBackgroundHex()
+	root[AppConstants::BackgroundHexKey] = isValidBackgroundHex()
 					? backgroundHex()
 					: QString(AppConstants::DefaultBackgroundHex);
-	root["borderRadius"] = borderRadius();
-	root["cardView"] = iconViewEnabled() ? "Icons" : "List";
-	root["speechRate"] = speechRate();
-	root["voice"] = voice();
-	root["autoplayGap"] = autoplayGapMilliseconds();
+	root[AppConstants::BorderRadiusKey] = borderRadius();
+	root[AppConstants::CardViewKey] =
+		iconViewEnabled() ? "Icons" : "List";
+	root[AppConstants::SpeechRateKey] = speechRate();
+	root[AppConstants::VoiceKey] = voice();
+	root[AppConstants::AutoplayGapKey] = autoplayGapMilliseconds();
+	root[AppConstants::SpeakOnSelectKey] = speakOnSelectEnabled();
 	QFile file(fileName);
 	if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
 		QMessageBox::warning(this, "Settings",
