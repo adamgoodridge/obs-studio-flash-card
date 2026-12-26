@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { CARDS_PER_PAGE, ConnectionState } from "../src/model.ts";
 import { cardSelectionCommand, playCommand } from "../src/commands.ts";
-import { KeyBuilder } from "../src/key-builder.ts";
+import { KeyBuilder, keyRole } from "../src/key-builder.ts";
 import { applySnapshot } from "../src/snapshot.ts";
 import { truncateCardText } from "../src/key-title.ts";
 
@@ -30,6 +30,20 @@ function snapshot(cardCount, selectedCardIndex, page = 0) {
 		},
 	};
 }
+
+test("key roles follow the XL layout and reject invalid indexes", () => {
+	assert.deepEqual(Array.from({ length: 32 }, (_, index) => keyRole(index)), [
+		"back",
+		...Array(27).fill("card"),
+		"previous",
+		"next",
+		"speak-on-select",
+		"play",
+	]);
+	for (const index of [-1, 0.5, 27.5, 32, NaN, Infinity]) {
+		assert.throws(() => keyRole(index), RangeError);
+	}
+});
 
 test("renders the 32-key XL layout and selected card", () => {
 	const connection = applySnapshot(undefined, snapshot(32, 3));

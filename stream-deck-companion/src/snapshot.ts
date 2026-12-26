@@ -37,8 +37,5 @@ function isSnapshotState(state: unknown): state is ControllerState {
 }
 
 export function applySnapshot(current: Connection | undefined, snapshot: unknown): Connection {
-	const normalized = normalizeSnapshot(snapshot);
-	if (normalized.status !== ConnectionState.Ready)
-		return normalized;
-	return normalized;
+	return normalizeSnapshot(snapshot);
 }

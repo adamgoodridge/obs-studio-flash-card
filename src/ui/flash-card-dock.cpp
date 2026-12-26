@@ -37,16 +37,16 @@ FlashCardDock::FlashCardDock(QWidget *parent)
 		collectionTabs->setCurrentIndex(1);
 	reloadAllCsv();
 	controllerServer = new StreamDeckServer(this);
-	controllerServer->setSnapshotProvider(
-		[this]() { return controllerStateSnapshot(); });
-	controllerServer->setCommandHandler(
+	controllerServer->snapshotProvider =
+		[this]() { return controllerStateSnapshot(); };
+	controllerServer->commandHandler =
 		[this](const ControllerProtocol::Command &command,
 		       QString *error) {
 			controllerCommandInProgress = true;
 			bool applied = applyControllerCommand(command, error);
 			controllerCommandInProgress = false;
 			return applied;
-		});
+		};
 	if (!controllerServer->start())
 		qWarning() << "Unable to start Stream Deck controller:"
 			   << controllerServer->errorString();
@@ -198,12 +198,16 @@ void FlashCardDock::stopSpeaking()
 		speechTimer->stop();
 		publishControllerState();
 	}
-	if (autoplayRunning) {
-		autoplayRunning = false;
-		autoplayTimer->stop();
-		autoplayButton->setChecked(false);
-		autoplayButton->setText(ButtonTextConstants::Autoplay);
-	}
+	if (autoplayRunning)
+		stopAutoplay();
+}
+
+void FlashCardDock::stopAutoplay()
+{
+	autoplayRunning = false;
+	autoplayTimer->stop();
+	autoplayButton->setChecked(false);
+	autoplayButton->setText(ButtonTextConstants::Autoplay);
 }
 
 void FlashCardDock::toggleAutoplay()
@@ -240,10 +244,7 @@ void FlashCardDock::autoplayNext()
 	}
 	currentParagraph++;
 	if (currentParagraph >= cardTexts.size()) {
-		autoplayRunning = false;
-		autoplayTimer->stop();
-		autoplayButton->setChecked(false);
-		autoplayButton->setText(ButtonTextConstants::Autoplay);
+		stopAutoplay();
 		return;
 	}
 	autoplayGapReady = false;

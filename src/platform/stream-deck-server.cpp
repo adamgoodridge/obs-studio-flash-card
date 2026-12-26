@@ -4,7 +4,6 @@
 #include <QJsonDocument>
 #include <QTcpServer>
 #include <QTcpSocket>
-#include <utility>
 
 StreamDeckServer::StreamDeckServer(QObject *parent)
 	: QObject(parent),
@@ -18,16 +17,6 @@ StreamDeckServer::~StreamDeckServer()
 {
 	if (client)
 		client->disconnectFromHost();
-}
-
-void StreamDeckServer::setSnapshotProvider(SnapshotProvider provider)
-{
-	snapshotProvider = std::move(provider);
-}
-
-void StreamDeckServer::setCommandHandler(CommandHandler handler)
-{
-	commandHandler = std::move(handler);
 }
 
 bool StreamDeckServer::start(quint16 port)

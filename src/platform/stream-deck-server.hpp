@@ -20,8 +20,9 @@ public:
 	explicit StreamDeckServer(QObject *parent = nullptr);
 	~StreamDeckServer() override;
 
-	void setSnapshotProvider(SnapshotProvider provider);
-	void setCommandHandler(CommandHandler handler);
+	SnapshotProvider snapshotProvider;
+	CommandHandler commandHandler;
+
 	bool start(quint16 port = ControllerProtocol::DefaultPort);
 	quint16 port() const;
 	QString errorString() const;
@@ -36,6 +37,4 @@ private:
 	QTcpServer *server;
 	QTcpSocket *client = nullptr;
 	QByteArray inputBuffer;
-	SnapshotProvider snapshotProvider;
-	CommandHandler commandHandler;
 };

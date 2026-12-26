@@ -49,9 +49,9 @@ npm run release
 ```
 
 For development, run `npm run watch`. It enables Stream Deck developer mode,
-replaces the installed plugin with a link to this local plugin directory, then
-rebuilds and restarts it after each successful build. Developer mode remains
-enabled after the watcher stops; disable it with `npx --yes @elgato/cli dev
+replaces any installed copy of the plugin with a link to this local plugin
+directory, then rebuilds and restarts it after each successful build. Developer
+mode remains enabled after the watcher stops; disable it with `npx --yes @elgato/cli dev
 --disable` when no longer needed.
 
 Release verification runs type checking, interaction tests, compatibility

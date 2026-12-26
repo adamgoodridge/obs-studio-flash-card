@@ -322,8 +322,8 @@ bool testControllerReconnectAndValidation()
 	};
 	int commandCount = 0;
 	StreamDeckServer server;
-	server.setSnapshotProvider([&state]() { return state; });
-	server.setCommandHandler(
+	server.snapshotProvider = [&state]() { return state; };
+	server.commandHandler =
 		[&state, &commandCount](
 			const ControllerProtocol::Command &command,
 			QString *error) {
@@ -336,7 +336,7 @@ bool testControllerReconnectAndValidation()
 			commandCount++;
 			state["selectedCardIndex"] = command.index;
 			return true;
-		});
+		};
 	if (!expect(server.start(0), "controller server should bind loopback"))
 		return false;
 

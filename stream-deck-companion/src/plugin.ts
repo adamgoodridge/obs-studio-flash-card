@@ -67,11 +67,7 @@ function renderedKey(action: KeyAction<JsonObject>): KeyView | undefined {
 async function renderAction(
 	key: KeyAction<JsonObject>,
 ): Promise<void> {
-	const keys = new KeyBuilder({
-		size: key.device.size,
-		connection,
-	}).build();
-	const view = keys[coordinateIndex(key)];
+	const view = renderedKey(key);
 	if (!view) return;
 	await Promise.all([
 		key.setTitle(""),

@@ -11,14 +11,28 @@ import {
 } from "./model.ts";
 import { applyKeyTitles } from "./key-title.ts";
 
+const KEY_ROLES: readonly KeyView["role"][] = [
+	KeyRole.Back,
+	...Array<KeyView["role"]>(CARDS_PER_PAGE).fill(KeyRole.Card),
+	KeyRole.Previous,
+	KeyRole.Next,
+	KeyRole.SpeakOnSelect,
+	KeyRole.Play,
+];
+
+const KEY_INDEX = {
+	back: KEY_ROLES.indexOf(KeyRole.Back),
+	previous: KEY_ROLES.indexOf(KeyRole.Previous),
+	next: KEY_ROLES.indexOf(KeyRole.Next),
+	speakOnSelect: KEY_ROLES.indexOf(KeyRole.SpeakOnSelect),
+	play: KEY_ROLES.indexOf(KeyRole.Play),
+};
+
 export function keyRole(index: number): KeyView["role"] {
-	if (index === 0) return KeyRole.Back;
-	if (index <= CARDS_PER_PAGE) return KeyRole.Card;
-	if (index === 28) return KeyRole.Previous;
-	if (index === 29) return KeyRole.Next;
-	if (index === 30) return KeyRole.SpeakOnSelect;
-	if (index === 31) return KeyRole.Play;
-	throw new RangeError("Stream Deck XL key index must be from 0 to 31");
+	const role = Number.isInteger(index) ? KEY_ROLES[index] : undefined;
+	if (role === undefined)
+		throw new RangeError("Stream Deck XL key index must be from 0 to 31");
+	return role;
 }
 
 export function isXlLayout(size?: { columns: number; rows: number }): boolean {
@@ -51,13 +65,13 @@ export class KeyBuilder {
 			for (const key of keys)
 				key.image = "unavailable";
 		} else {
-			keys[0].image = "back";
-			keys[0].enabled = true;
+			keys[KEY_INDEX.back].image = "back";
+			keys[KEY_INDEX.back].enabled = true;
 			if (this.#connection.status === ConnectionState.Ready) {
 				this.#buildCards(keys, this.#connection.state);
 				this.#buildControls(keys, this.#connection.state);
 			} else {
-				keys[30].image = "offline";
+				keys[KEY_INDEX.speakOnSelect].image = "offline";
 			}
 		}
 		return applyKeyTitles(keys, this.#connection, this.#supported);
@@ -70,35 +84,33 @@ export class KeyBuilder {
 			const cardIndex = pageStart + slot;
 			const card = state.cards[cardIndex];
 			if (!card) continue;
-			key.image = cardIndex === state.selectedCardIndex
+			key.selected = cardIndex === state.selectedCardIndex;
+			key.image = key.selected
 				? (state.speechActive === true ? "card-selected" : "card-stopped")
 				: "card";
 			key.enabled = true;
-			key.selected = cardIndex === state.selectedCardIndex;
 			key.cardIndex = cardIndex;
 		}
 	}
 
 	#buildControls(keys: KeyView[], state: ControllerState): void {
-		const previous = keys[28];
-		previous.image = state.page > 0 ? "previous" : "previous-disabled";
+		const previous = keys[KEY_INDEX.previous];
 		previous.enabled = state.page > 0;
+		previous.image = previous.enabled ? "previous" : "previous-disabled";
 
-		const next = keys[29];
-		next.image = state.page + 1 < state.pageCount
-			? "next"
-			: "next-disabled";
+		const next = keys[KEY_INDEX.next];
 		next.enabled = state.page + 1 < state.pageCount;
+		next.image = next.enabled ? "next" : "next-disabled";
 
-		const speak = keys[30];
+		const speak = keys[KEY_INDEX.speakOnSelect];
 		speak.image = state.speakOnSelect ? "speak-on" : "speak-off";
 		speak.enabled = true;
 
 		const selected = state.cards[state.selectedCardIndex];
-		const play = keys[31];
+		const play = keys[KEY_INDEX.play];
 		const speaking = state.speechActive === true;
-		play.image = speaking ? "stop" : selected?.spokenText ? "play" : "play-disabled";
 		play.enabled = speaking || Boolean(selected?.spokenText);
+		play.image = speaking ? "stop" : play.enabled ? "play" : "play-disabled";
 	}
 }
 

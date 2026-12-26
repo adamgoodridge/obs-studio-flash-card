@@ -4,7 +4,6 @@
 #include "button-text-constants.hpp"
 #include "card-icon-window.hpp"
 #include "push-button-builder.hpp"
-#include "app-constants.hpp"
 
 #include <QAbstractItemView>
 #include <QComboBox>

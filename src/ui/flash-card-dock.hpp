@@ -18,7 +18,6 @@ class QListWidgetItem;
 class FlashCardSettings;
 class StreamDeckServer;
 class QTabWidget;
-class QComboBox;
 
 class FlashCardDock : public QDockWidget {
 	Q_OBJECT
@@ -66,8 +65,10 @@ private:
 	void connectContentSignals();
 	void connectCardSignals();
 	void rebuildParagraphs();
+	void populateCardList();
 	void updateCard();
 	void speakText(const QString &text);
+	void stopAutoplay();
 	void selectCard(int index);
 	void publishControllerState();
 	QJsonObject controllerStateSnapshot();
