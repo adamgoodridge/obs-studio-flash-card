@@ -95,12 +95,7 @@ void FlashCardDock::reloadCsv()
 	currentParagraph = collectionRegistry.commonSelectedIndex;
 	populateCardList();
 	applyCardView();
-	updateCard();
-	QString error;
-	saveCollectionRegistry(collectionRegistry, &error);
-	controllerPage = currentParagraph /
-		ControllerProtocol::CardsPerPage;
-	publishControllerState();
+	finishCollectionUpdate();
 }
 
 void FlashCardDock::activateCommonCollection()
@@ -123,12 +118,7 @@ void FlashCardDock::activateCommonCollection()
 	applyCardView();
 	csvMode = true;
 	autoplayButton->setEnabled(false);
-	updateCard();
-	QString error;
-	saveCollectionRegistry(collectionRegistry, &error);
-	controllerPage = currentParagraph /
-		ControllerProtocol::CardsPerPage;
-	publishControllerState();
+	finishCollectionUpdate();
 }
 
 void FlashCardDock::activateTopicCollection(int index)
@@ -152,6 +142,11 @@ void FlashCardDock::activateTopicCollection(int index)
 	applyCardView();
 	csvMode = true;
 	autoplayButton->setEnabled(!cardTexts.isEmpty());
+	finishCollectionUpdate();
+}
+
+void FlashCardDock::finishCollectionUpdate()
+{
 	updateCard();
 	QString error;
 	saveCollectionRegistry(collectionRegistry, &error);

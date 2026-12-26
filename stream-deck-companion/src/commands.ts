@@ -7,10 +7,17 @@ import {
 	type KeyView,
 } from "./model.ts";
 
+function canHandleKey(
+	key: KeyView,
+	connection: Connection,
+	role: KeyView["role"],
+): connection is Extract<Connection, { status: typeof ConnectionState.Ready }> {
+	return connection?.status === ConnectionState.Ready &&
+		Boolean(key?.enabled) && key.role === role;
+}
+
 export function cardSelectionCommand(key: KeyView, connection: Connection): ControllerCommand | null {
-	if (connection?.status !== ConnectionState.Ready ||
-	    !key?.enabled ||
-	    key.role !== KeyRole.Card ||
+	if (!canHandleKey(key, connection, KeyRole.Card) ||
 	    typeof key.cardIndex !== "number" || !Number.isInteger(key.cardIndex))
 		return null;
 	return {
@@ -21,9 +28,7 @@ export function cardSelectionCommand(key: KeyView, connection: Connection): Cont
 }
 
 export function playCommand(key: KeyView, connection: Connection): ControllerCommand | null {
-	if (connection?.status !== ConnectionState.Ready ||
-	    !key?.enabled ||
-	    key.role !== KeyRole.Play)
+	if (!canHandleKey(key, connection, KeyRole.Play))
 		return null;
 	return {
 		protocolVersion: PROTOCOL_VERSION,
@@ -34,9 +39,7 @@ export function playCommand(key: KeyView, connection: Connection): ControllerCom
 }
 
 export function speakOnSelectCommand(key: KeyView, connection: Connection): ControllerCommand | null {
-	if (connection?.status !== ConnectionState.Ready ||
-	    !key?.enabled ||
-	    key.role !== KeyRole.SpeakOnSelect ||
+	if (!canHandleKey(key, connection, KeyRole.SpeakOnSelect) ||
 	    typeof connection.state?.speakOnSelect !== "boolean")
 		return null;
 	return {

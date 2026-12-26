@@ -66,6 +66,7 @@ private:
 	void connectCardSignals();
 	void rebuildParagraphs();
 	void populateCardList();
+	void finishCollectionUpdate();
 	void updateCard();
 	void speakText(const QString &text);
 	void stopAutoplay();

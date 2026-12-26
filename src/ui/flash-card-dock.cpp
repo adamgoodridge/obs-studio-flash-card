@@ -20,6 +20,14 @@
 
 uint32_t colorValue(const QString &name);
 
+namespace {
+int controllerPageCount(const QStringList &cards)
+{
+	return (cards.size() + ControllerProtocol::CardsPerPage - 1) /
+	       ControllerProtocol::CardsPerPage;
+}
+}
+
 FlashCardDock::FlashCardDock(QWidget *parent)
 	: QDockWidget(parent)
 {
@@ -95,10 +103,7 @@ QJsonObject FlashCardDock::controllerStateSnapshot()
 			{"spokenText", spokenTexts.value(i)},
 		});
 	}
-	int pageCount = cardTexts.isEmpty()
-		? 0
-		: (cardTexts.size() + ControllerProtocol::CardsPerPage - 1) /
-			  ControllerProtocol::CardsPerPage;
+	int pageCount = controllerPageCount(cardTexts);
 	return {
 		{"collection", QJsonObject{
 			{"kind", csvMode ? collectionRegistry.activeKind : "none"},
@@ -129,11 +134,7 @@ bool FlashCardDock::applyControllerCommand(
 		selectCard(command.index);
 		return true;
 	case ControllerProtocol::CommandType::SetPage: {
-		int pageCount = cardTexts.isEmpty()
-			? 0
-			: (cardTexts.size() +
-			   ControllerProtocol::CardsPerPage - 1) /
-				  ControllerProtocol::CardsPerPage;
+		int pageCount = controllerPageCount(cardTexts);
 		if (!csvMode || command.index >= pageCount) {
 			*error = "page is outside the active collection";
 			return false;

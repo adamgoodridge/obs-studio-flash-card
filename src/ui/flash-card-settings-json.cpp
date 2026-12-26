@@ -27,13 +27,13 @@ void FlashCardSettings::importFromFile()
 	QJsonParseError parseError;
 	QJsonDocument document =
 		QJsonDocument::fromJson(file.readAll(), &parseError);
+	QJsonObject root = document.object();
 	if (parseError.error != QJsonParseError::NoError ||
-	    !validateSettingsJson(document.object())) {
+	    !validateSettingsJson(root)) {
 		QMessageBox::warning(this, "Settings",
 			"Invalid JSON settings file.");
 		return;
 	}
-	QJsonObject root = document.object();
 	widthSpin->setValue(root[AppConstants::CardWidthKey].toInt());
 	heightSpin->setValue(root[AppConstants::CardHeightKey].toInt());
 	fontSpin->setValue(root[AppConstants::FontSizeKey].toInt());
@@ -65,12 +65,8 @@ void FlashCardSettings::exportToFile()
 	root[AppConstants::CardWidthKey] = cardWidth();
 	root[AppConstants::CardHeightKey] = cardHeight();
 	root[AppConstants::FontSizeKey] = fontSize();
-	root[AppConstants::TextHexKey] = isValidTextHex()
-				  ? textHex()
-				  : QString(AppConstants::DefaultTextHex);
-	root[AppConstants::BackgroundHexKey] = isValidBackgroundHex()
-					? backgroundHex()
-					: QString(AppConstants::DefaultBackgroundHex);
+	root[AppConstants::TextHexKey] = textHex();
+	root[AppConstants::BackgroundHexKey] = backgroundHex();
 	root[AppConstants::BorderRadiusKey] = borderRadius();
 	root[AppConstants::CardViewKey] =
 		iconViewEnabled() ? "Icons" : "List";

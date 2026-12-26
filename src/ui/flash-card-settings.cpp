@@ -9,6 +9,19 @@
 #include <QSettings>
 #include <QSpinBox>
 
+namespace {
+bool isValidHex(const QString &text)
+{
+	static const QRegularExpression pattern(AppConstants::HexColourPattern);
+	return pattern.match(text).hasMatch();
+}
+
+QString hexOrFallback(const QString &text, const QString &fallback)
+{
+	return isValidHex(text) ? text.toUpper() : fallback;
+}
+}
+
 FlashCardSettings::FlashCardSettings(QWidget *parent)
 	: QDialog(parent)
 {
@@ -57,29 +70,26 @@ void FlashCardSettings::persistSpeakOnSelect()
 }
 bool FlashCardSettings::isValidTextHex() const
 {
-	return QRegularExpression("^#[0-9A-Fa-f]{6}$")
-		.match(textHexEdit->text()).hasMatch();
+	return isValidHex(textHexEdit->text());
 }
 bool FlashCardSettings::isValidBackgroundHex() const
 {
-	return QRegularExpression("^#[0-9A-Fa-f]{6}$")
-		.match(backgroundHexEdit->text()).hasMatch();
+	return isValidHex(backgroundHexEdit->text());
 }
 QString FlashCardSettings::textHex() const
 {
-	return isValidTextHex() ? textHexEdit->text().toUpper()
-			       : AppConstants::DefaultTextHex;
+	return hexOrFallback(textHexEdit->text(), AppConstants::DefaultTextHex);
 }
 QString FlashCardSettings::backgroundHex() const
 {
-	return isValidBackgroundHex() ? backgroundHexEdit->text().toUpper()
-				      : AppConstants::DefaultBackgroundHex;
+	return hexOrFallback(backgroundHexEdit->text(),
+			     AppConstants::DefaultBackgroundHex);
 }
 QString FlashCardSettings::resolvedTextColor() const
 {
-	return isValidTextHex() ? textHex() : textColor();
+	return hexOrFallback(textHexEdit->text(), textColor());
 }
 QString FlashCardSettings::resolvedBackgroundColor() const
 {
-	return isValidBackgroundHex() ? backgroundHex() : backgroundColor();
+	return hexOrFallback(backgroundHexEdit->text(), backgroundColor());
 }
